@@ -10,7 +10,8 @@ class exp_oe_tiptapInfo
     {
         return array(
             'Name'      => 'Exponential Online Editor Tiptap',
-            'Version'   => "0.1.19",
+            'Version'   => "0.1.20",
+            'Official status'   => "Supported",
             'Author'    => '7x',
             'Copyright' => "Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.",
             'License'   => "GNU General Public License v2.0 (or any later version)",

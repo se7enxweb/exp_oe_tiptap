@@ -22,6 +22,7 @@
         "ext-curl": "The AI hooks call the configured provider over HTTPS"
     },
     "extra": {
+        "exponential": { "status": "supported" },
         "exponential-extension-name": "exp_oe_tiptap",
         "ezpublish-legacy-extension-name": "exp_oe_tiptap"
     }

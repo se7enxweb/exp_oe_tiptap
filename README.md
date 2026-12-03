@@ -67,3 +67,5 @@ Full instructions: [INSTALL.md](INSTALL.md).
 GNU General Public License v2.0 (or any later version). Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.
 
 Includes Tiptap and ProseMirror (MIT License) in the built bundle. Tiptap's paid Pro extensions are not used.
+
+**Official status:** Officially Supported for Exponential 6.
