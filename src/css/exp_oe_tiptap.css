@@ -5,6 +5,7 @@
  * (extension/ezoe/design/standard/javascript/themes/ez/img/icons.png and
  *  extension/ezoe/design/standard/stylesheets/skins/o2k7/img/button_bg.png).
  */
+@import './tiptap-base.css';
 
 /* the admin4 look, selected with Skin=a4 (skin-a4.css) */
 @import "./skin-a4.css";

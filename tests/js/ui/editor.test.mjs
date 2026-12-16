@@ -72,6 +72,17 @@ test( 'init hides the textarea, mounts the editor after it and exposes the insta
     assert.equal( X.usesFallbackSchema, false, 'the bundle uses the ezoe dialect schema' );
 } );
 
+test( 'the editor adds no <style> element (a policy with style-src \'self\' refuses it): Tiptap\'s base rules ship in the stylesheet', () => {
+    const before = document.querySelectorAll( 'style' ).length;
+    X.init( textarea( '<p>Hello</p>' ), OPTIONS );
+    assert.equal( document.querySelectorAll( 'style' ).length, before, 'no style element was added' );
+    assert.equal( document.querySelector( 'style[data-tiptap-style]' ), null );
+    const base = readFileSync( resolve( root, 'src/css/tiptap-base.css' ), 'utf8' );
+    const upstream = readFileSync( resolve( root, 'node_modules/@tiptap/core/src/style.ts' ), 'utf8' ).match( /`([\s\S]*)`/ )[1];
+    assert.ok( base.includes( upstream.trim() ), 'tiptap-base.css holds the rules of the pinned @tiptap/core' );
+    assert.match( readFileSync( resolve( root, 'src/css/exp_oe_tiptap.css' ), 'utf8' ), /@import ["']\.\/tiptap-base\.css["']/ );
+} );
+
 test( 'toolbar follows the ezoe button list: separators collapsed, unknown buttons dropped, icons of the o2k7 sprite', () => {
     const inst = X.init( textarea( '<p>x</p>' ), OPTIONS );
     const names = buttonNames( inst );
