@@ -171,6 +171,8 @@ export class ExpOETiptapInstance {
         this.contentArea.appendChild( mount );
         this.editor = new Editor( {
             element: mount,
+            // No <style> element at run time (a policy with style-src 'self' refuses it): the base rules are in the stylesheet.
+            injectCSS: false,
             extensions,
             content,
             editorProps: {

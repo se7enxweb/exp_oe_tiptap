@@ -53,6 +53,13 @@ await build( {
     logLevel: 'info'
 } );
 
+// The editor runs with injectCSS: false; its base rules ship in src/css/tiptap-base.css and must match the installed core.
+{
+    const upstream = readFileSync( resolve( root, 'node_modules/@tiptap/core/src/style.ts' ), 'utf8' ).match( /`([\s\S]*)`/ )[1].trim();
+    if ( !readFileSync( resolve( root, 'src/css/tiptap-base.css' ), 'utf8' ).includes( upstream ) )
+        throw new Error( 'src/css/tiptap-base.css differs from @tiptap/core src/style.ts: copy the rules of the installed version' );
+}
+
 await build( {
     entryPoints: [ resolve( root, 'src/css/exp_oe_tiptap.css' ) ],
     outfile: resolve( root, 'design/standard/stylesheets/exp_oe_tiptap/exp_oe_tiptap.css' ),
