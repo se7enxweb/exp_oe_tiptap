@@ -11,7 +11,10 @@ Most custom tags need no code. ezoe's markup for a custom tag is generic (block 
 `type="custom"` and the tag name as class, inline ones as a `span`, attributes in `customattributes`), and the
 schema's custom tag node handles every tag defined in `content.ini [CustomTagSettings] AvailableCustomTags[]`, with
 the attributes of `[<tag>] CustomAttributes[]` and their types from `ezoe_attributes.ini`. The template passes these
-definitions to the bundle (`options.customTags`), and ezoe's custom tag dialog edits them.
+definitions to the bundle (`options.customTags`), and ezoe's custom tag dialog edits them. With Exponential 6.0.15 and
+`ezoe.ini [EditorSettings] CustomTagCatalog=enabled` the tag's typed attributes (content.ini `AttributeType[]` and the
+other keys of the custom tag library) come from ezoe's shared catalog instead (`options.customTagCatalog`,
+`src/js/ui/customtag-catalog.js`), and the classic dialog is the fallback.
 
 Write a dedicated node only when a tag should look or behave differently in the editor (a factbox drawn as a box,
 a video tag with a preview):

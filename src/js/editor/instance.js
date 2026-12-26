@@ -20,6 +20,7 @@ import { StatusBar } from '../ui/statusbar.js';
 import { AIPanel } from '../ui/ai-panel.js';
 import { createDialogs } from '../ui/dialogs.js';
 import { customTagControls } from '../ui/customtag-controls.js';
+import { attachSlashInsert } from '../ui/customtag-catalog.js';
 import { pasteExtension } from './paste.js';
 import { Autolink } from './autolink.js';
 import { h, translator } from '../ui/dom.js';
@@ -65,7 +66,7 @@ export function normalizeOptions( options ) {
     const o = Object.assign( {
         attributeId: 0, contentObjectId: 0, version: 0, language: '', contentLanguage: '', contentDirection: '', rows: 10,
         buttons: null, pathLocation: 'bottom', pathOpenDialog: false, toolbarLocation: 'top', skin: 'o2k7', skinVariant: '', floatingMenus: undefined, contentCss: [],
-        xmlTagAlias: {}, customTags: [], customTagControls: false, literal: {}, tableDefinitions: {}, generalDefinitions: {}, embedDefinitions: {},
+        xmlTagAlias: {}, customTags: [], customTagControls: false, customTagCatalog: null, literal: {}, tableDefinitions: {}, generalDefinitions: {}, embedDefinitions: {},
         linkClasses: {}, linkViewModes: [], customAttributeStyleMap: {}, imageSizes: [], viewModes: [], defaultSize: 'medium',
         urls: {}, formToken: '', switchButtonName: '', disableButtonName: '', ai: { enabled: false, commands: [] }, contextMenu: true, sourceEditable: true,
         i18n: {}, locale: '', height: 0
@@ -236,6 +237,9 @@ export class ExpOETiptapInstance {
             this.contentArea.appendChild( this.floating.element );
             this.floating.attach( ( target, type, fn, capture ) => this.listen( target, type, fn, capture ) );
         }
+        // slash insert: / at the start of an empty paragraph opens the custom tag catalog (ezoe.ini CustomTagSlashInsert)
+        attachSlashInsert( this.ctx, ( target, type, fn, capture ) => this.listen( target, type, fn, capture ),
+                           () => this.dialogs.customTag( this.ctx, 'insert' ) );
         // the context menu (exp_oe_tiptap.ini [EditorSettings] ContextMenu)
         this.contextMenu = o.contextMenu === false ? null : new ContextMenu( this.ctx, this.commands );
         if ( this.contextMenu ) {

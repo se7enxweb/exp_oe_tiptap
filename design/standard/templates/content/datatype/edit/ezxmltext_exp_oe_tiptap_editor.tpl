@@ -99,7 +99,9 @@
    right-to-left content language (the locale file's TextDirection); contextMenu and sourceEditable are
    exp_oe_tiptap.ini [EditorSettings] ContextMenu and SourceEditable; pathOpenDialog is ezoe.ini [EditorSettings]
    TagPathOpenDialog (a click on a tag of the path opens its dialog); customTagControls is ezoe.ini [EditorSettings]
-   CustomTagControls (the bar on the focused custom tag, its shortcuts and the labels); atomicInlineCustomTags is
+   CustomTagControls (the bar on the focused custom tag, its shortcuts and the labels); customTagCatalog is ezoe.ini
+   [EditorSettings] CustomTagCatalog and CustomTagSlashInsert (ezoe's shared custom tag catalog, used with ezoe 6.0.15
+   and later: with an older ezoe the setting is not there and the classic dialog stays); atomicInlineCustomTags is
    exp_oe_tiptap.ini [EditorSettings] AtomicInlineCustomTags[] (inline custom tags kept as one piece),
    texSourceCustomTags the names of content.ini [CustomTagSettings] TeXSource[] (their text is TeX source); formToken is ezformtoken's
    placeholder (its output filter puts the token in) or, without an active ezformtoken, the session token of
@@ -129,6 +131,14 @@
     "xmlTagAlias": {$input_handler.json_xml_tag_alias},
     "customTags": {json_encode( $input_handler.custom_tag_definitions )},
     "customTagControls": {cond( $input_handler.custom_tag_controls_enabled, 'true', 'false' )},
+    "customTagCatalog": {ldelim}
+        "enabled": {cond( ezini( 'EditorSettings', 'CustomTagCatalog', 'ezoe.ini',,true() )|eq( 'enabled' ), 'true', 'false' )},
+        "script": {json_encode( 'javascript/customtags/exp-customtag-catalog.js'|ezdesign( 'no' ) )},
+        "stylesheet": {json_encode( 'stylesheets/customtags/exp-customtag-catalog.css'|ezdesign( 'no' ) )},
+        "previewStylesheet": {json_encode( 'stylesheets/customtags/exp-customtag-preview.css'|ezdesign( 'no' ) )},
+        "slashInsert": {cond( ezini( 'EditorSettings', 'CustomTagSlashInsert', 'ezoe.ini',,true() )|eq( 'enabled' ), 'true', 'false' )},
+        "field": {json_encode( concat( $attribute.object.class_identifier, '/', $attribute.contentclass_attribute.identifier ) )}
+    {rdelim},
     "atomicInlineCustomTags": {json_encode( $exp_oe.atomic_inline_custom_tags )},
     "texSourceCustomTags": {json_encode( $exp_oe.tex_source_custom_tags )},
     "literal": {json_encode( $input_handler.literal_definition )},
