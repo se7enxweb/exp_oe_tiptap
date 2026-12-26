@@ -23,6 +23,7 @@ import * as dialectSchema from '#ezoe-schema';
 import { generalTargets, preferredTarget, TAG_LABELS } from '../editor/tags.js';
 import { helpContent, SHORTCUTS } from './help.js';
 import { readSource, applySource } from '../editor/source.js';
+import { catalogSettings, loadCatalog } from './customtag-catalog.js';
 
 
 const EMBED_ID = /^eZ(Object|Node)_(\d+)$/;
@@ -512,7 +513,107 @@ export function offeredCustomTags( tags, current ) {
     return ( tags || [] ).filter( ( d ) => !d.hidden || ( current && d.name === current ) );
 }
 
-function customTagDialog( ctx ) {
+/**
+ * Writes a custom tag: updates `existing` (a node or mark from selectedCustomTag()) with the values, or inserts the tag
+ * `def` (a definition of options.customTags) with them. `contentValue` is the text of an atomic inline tag (a formula);
+ * flags.existingAtom whether `existing` is such an atom, flags.atomic whether `def` is one. Shared by the classic dialog
+ * and the custom tag catalog.
+ */
+function applyCustomTag( ctx, existing, def, values, contentValue, flags ) {
+    const { editor, options } = ctx;
+    const existingAtom = !!( flags && flags.existingAtom );
+    const atomic = !!( flags && flags.atomic );
+    const styleMap = options.customAttributeStyleMap || {};
+    let style = '';
+    for ( const [ k, v ] of Object.entries( values ) ) {
+        if ( v !== '' && styleMap[k] )
+            style += styleMap[k] + ': ' + v + ( /^\d+$/.test( v ) && /width|height|margin|padding|border-width|size/.test( styleMap[k] ) ? 'px' : '' ) + '; ';
+    }
+    const attrs = { 'class': 'ezoeItemCustomTag ' + def.name, type: 'custom', customattributes: serializeCustomAttributes( values ), style: style.trim() };
+    // an empty formula is written as ezoe writes an empty inline custom tag, with a non-breaking space
+    // the text as the server stores it (no line breaks, TeX comments removed: atomicCustomTagText())
+    const typed = atomicCustomTagText( editor.schema, def.name, contentValue );
+    const content = typed === '' ? ' ' : typed;
+    if ( existing ) {
+        // an atom keeps its element (<u> or <span>), as its node says
+        const tag = existingAtom ? ( existing.node.attrs.tag === 'u' ? 'u' : 'span' ) : ( existing.el ? existing.el.tagName.toLowerCase() : 'span' );
+        const elNew = makeElement( tag, attrs, existingAtom ? escapeHtml( content ) : undefined );
+        const type = existing.mark ? existing.mark.type : existing.node.type;
+        const newAttrs = attrsFromElement( type, elNew );
+        if ( !newAttrs )
+            return true;
+        if ( existing.mark ) {
+            // the tag's run gets the new attributes in place of the old ones: an inline custom tag may
+            // share its text with others (the mark excludes nothing), so setMark() nested a second one
+            const mark = existing.mark;
+            return editor.chain().focus().command( ( { tr, state } ) => {
+                const range = getMarkRange( state.selection.$from, mark.type, mark.attrs ) || { from: state.selection.from, to: state.selection.to };
+                tr.removeMark( range.from, range.to, mark );
+                tr.addMark( range.from, range.to, mark.type.create( Object.assign( {}, mark.attrs, newAttrs ) ) );
+                return true;
+            } ).run();
+        }
+        return editor.chain().focus().command( ( { tr } ) => {
+            tr.setNodeMarkup( existing.pos, undefined, Object.assign( {}, existing.node.attrs, newAttrs ) );
+            return true;
+        } ).run();
+    }
+    let html;
+    if ( def.inline === 'image' ) {
+        html = makeElement( 'img', Object.assign( { src: def.icon, width: 22, height: 22 }, attrs ) ).outerHTML;
+    } else if ( def.inline ) {
+        const text = atomic ? content : ( selectedText( editor ) || ' ' );
+        html = makeElement( def.name === 'underline' ? 'u' : 'span', attrs, escapeHtml( text ) ).outerHTML;
+    } else {
+        const inner = selectedHTML( editor ) || '<p>' + escapeHtml( def.name ) + '</p>';
+        html = makeElement( 'div', attrs, inner ).outerHTML;
+    }
+    return insertDialectHTML( ctx, html );
+}
+
+/**
+ * Insert custom tag / edit the custom tag at the selection: the shared catalog when ezoe.ini [EditorSettings]
+ * CustomTagCatalog is on (ui/customtag-catalog.js), else, for an atomic inline tag (a formula, whose text is edited in
+ * the dialog) and whenever the catalog cannot be loaded, the classic dialog. mode 'insert' always inserts a new tag
+ * (slash insert), inside the custom tag at the caret when its nesting rules allow.
+ */
+function customTagDialog( ctx, mode ) {
+    const { editor, options } = ctx;
+    const enclosing = selectedCustomTag( ctx );
+    const existing = mode === 'insert' ? null : enclosing;
+    const existingAtom = !!( existing && existing.node && existing.node.isInline && existing.node.isAtom && existing.node.attrs.text !== undefined );
+    if ( !catalogSettings( options ) || existingAtom )
+        return classicCustomTagDialog( ctx );
+    const tags = options.customTags || [];
+    const focus = () => editor.commands.focus();
+    const apply = ( tag, values ) => {
+        const def = tags.find( ( d ) => d.name === tag.name ) || { name: tag.name, inline: tag.inline, icon: tag.image, attributes: [] };
+        const atomic = !existing && def.inline === true && !!atomicCustomTagType( editor, def.name );
+        applyCustomTag( ctx, existing, def, values, existing ? '' : selectedText( editor ), { atomic } );
+    };
+    loadCatalog( ctx ).then( ( client ) => {
+        if ( existing ) {
+            client.edit( {
+                name: customTagName( existing.el ),
+                inline: !!existing.mark || !!( existing.node && existing.node.isInline ),
+                values: existing.el ? parseCustomAttributes( existing.el.getAttribute( 'customattributes' ) ) : {},
+                text: existing.el ? existing.el.textContent : '',
+                onSubmit: apply,
+                onCancel: focus
+            } );
+            return;
+        }
+        client.insert( {
+            parent: enclosing ? customTagName( enclosing.el ) : null,
+            inlineOnly: !!enclosing && ( !!enclosing.mark || !!( enclosing.node && enclosing.node.isInline ) ),
+            text: selectedText( editor ),
+            onSubmit: apply,
+            onCancel: focus
+        } );
+    } ).catch( () => classicCustomTagDialog( ctx ) );
+}
+
+function classicCustomTagDialog( ctx ) {
     const { editor, t, options } = ctx;
     const tags = options.customTags || [];
     const existing = selectedCustomTag( ctx );
@@ -547,7 +648,6 @@ function customTagDialog( ctx ) {
     nameSelect.addEventListener( 'change', renderAttributes );
     renderAttributes();
 
-    const styleMap = options.customAttributeStyleMap || {};
     open( ctx, {
         title: t( 'Custom tag' ), width: 480,
         description: t( 'The tag and its attributes.' ),
@@ -557,52 +657,7 @@ function customTagDialog( ctx ) {
                 const def = tags.find( ( d ) => d.name === nameSelect.value );
                 if ( !def )
                     return true;
-                const values = custom.read();
-                let style = '';
-                for ( const [ k, v ] of Object.entries( values ) ) {
-                    if ( v !== '' && styleMap[k] )
-                        style += styleMap[k] + ': ' + v + ( /^\d+$/.test( v ) && /width|height|margin|padding|border-width|size/.test( styleMap[k] ) ? 'px' : '' ) + '; ';
-                }
-                const attrs = { 'class': 'ezoeItemCustomTag ' + def.name, type: 'custom', customattributes: serializeCustomAttributes( values ), style: style.trim() };
-                // an empty formula is written as ezoe writes an empty inline custom tag, with a non-breaking space
-                // the text as the server stores it (no line breaks, TeX comments removed: atomicCustomTagText())
-                const typed = atomicCustomTagText( editor.schema, nameSelect.value, contentBox.value );
-                const content = typed === '' ? ' ' : typed;
-                if ( existing ) {
-                    // an atom keeps its element (<u> or <span>), as its node says
-                    const tag = existingAtom ? ( existing.node.attrs.tag === 'u' ? 'u' : 'span' ) : ( existing.el ? existing.el.tagName.toLowerCase() : 'span' );
-                    const elNew = makeElement( tag, attrs, existingAtom ? escapeHtml( content ) : undefined );
-                    const type = existing.mark ? existing.mark.type : existing.node.type;
-                    const newAttrs = attrsFromElement( type, elNew );
-                    if ( !newAttrs )
-                        return true;
-                    if ( existing.mark ) {
-                        // the tag's run gets the new attributes in place of the old ones: an inline custom tag may
-                        // share its text with others (the mark excludes nothing), so setMark() nested a second one
-                        const mark = existing.mark;
-                        return editor.chain().focus().command( ( { tr, state } ) => {
-                            const range = getMarkRange( state.selection.$from, mark.type, mark.attrs ) || { from: state.selection.from, to: state.selection.to };
-                            tr.removeMark( range.from, range.to, mark );
-                            tr.addMark( range.from, range.to, mark.type.create( Object.assign( {}, mark.attrs, newAttrs ) ) );
-                            return true;
-                        } ).run();
-                    }
-                    return editor.chain().focus().command( ( { tr } ) => {
-                        tr.setNodeMarkup( existing.pos, undefined, Object.assign( {}, existing.node.attrs, newAttrs ) );
-                        return true;
-                    } ).run();
-                }
-                let html;
-                if ( def.inline === 'image' ) {
-                    html = makeElement( 'img', Object.assign( { src: def.icon, width: 22, height: 22 }, attrs ) ).outerHTML;
-                } else if ( def.inline ) {
-                    const text = atomicDef( def ) ? content : ( selectedText( editor ) || ' ' );
-                    html = makeElement( def.name === 'underline' ? 'u' : 'span', attrs, escapeHtml( text ) ).outerHTML;
-                } else {
-                    const inner = selectedHTML( editor ) || '<p>' + escapeHtml( def.name ) + '</p>';
-                    html = makeElement( 'div', attrs, inner ).outerHTML;
-                }
-                return insertDialectHTML( ctx, html );
+                return applyCustomTag( ctx, existing, def, custom.read(), contentBox.value, { existingAtom, atomic: atomicDef( def ) } );
             } },
             { text: t( 'Cancel' ), cancel: true }
         ]
