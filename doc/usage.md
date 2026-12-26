@@ -47,6 +47,11 @@ site; the page says so in its status column.
   links (with their class, view and target), anchors, lists, tables (with their classes and sizes), literal
   blocks, embedded images, objects and files (block and inline), custom tags such as factboxes, and the classes
   and custom attributes of each.
+- The custom tag catalog (Exponential 6.0.15 and later, `ezoe.ini [EditorSettings] CustomTagCatalog`): Insert custom tag
+  opens a searchable list of the tags the field offers, by family, with your favorites and the tags you used last and a
+  live preview; the chosen tag's form has a widget for each attribute (a node picker with a preview for content, a
+  date field for dates, a list for options). Type `/` at the start of an empty paragraph to open it from the keyboard.
+  Editing a custom tag reopens its form with the values it has.
 - The dialogs for links, embedding (with the object browser and upload), custom tags, tables, table cells (with
   the cell type, data or header cell) and literal text (when content.ini gives literal classes or attributes) are
   the same dialogs as in the Online Editor.
