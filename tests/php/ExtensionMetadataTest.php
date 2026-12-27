@@ -107,7 +107,7 @@ final class ExtensionMetadataTest extends TestCase
     {
         $composer = $this->composer();
         $this->assertSame( 'se7enxweb/exp_oe_tiptap', $composer['name'] );
-        $this->assertSame( 'ezpublish-legacy-extension', $composer['type'] );
+        $this->assertSame( 'exponential-extension', $composer['type'] );
         $this->assertSame( 'GPL-2.0-or-later', $composer['license'] );
         $this->assertSame( 'exp_oe_tiptap', $composer['extra']['ezpublish-legacy-extension-name'] );
         $this->assertArrayHasKey( 'se7enxweb/exponential', $composer['require'], 'the kernel, which ships ezoe' );

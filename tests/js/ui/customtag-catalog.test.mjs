@@ -137,3 +137,25 @@ test( 'without the catalog setting the classic dialog opens', async () => {
     assert.equal( calls.length, 0 );
     assert.ok( document.querySelector( '.exp-oe-dialog' ), 'the classic dialog is open' );
 } );
+
+test( 'when the catalog script cannot be loaded or gives no catalog the classic dialog opens', async () => {
+    const missing = '/missing/exp-customtag-catalog.js', empty = '/empty/exp-customtag-catalog.js';
+    const failed = Promise.reject( new Error( 'Could not load ' + missing ) );
+    failed.catch( () => {} );
+    Object.assign( window.expCustomTagCatalogAssets, { [missing]: failed, [empty]: Promise.resolve() } );
+    const stub = window.ExpCustomTagCatalog;
+    try {
+        window.ExpCustomTagCatalog = undefined;
+        for ( const script of [ missing, empty ] ) {
+            document.querySelectorAll( '.exp-oe-dialog' ).forEach( ( d ) => d.remove() );
+            const inst = X.init( textarea( '<p>one</p>' ), Object.assign( {}, OPTIONS, { customTagCatalog: Object.assign( {}, CATALOG, { script } ) } ) );
+            caretIn( inst, 'one' );
+            inst.ctx.dialogs.customTag( inst.ctx );
+            await tick();
+            assert.equal( calls.length, 0 );
+            assert.ok( document.querySelector( '.exp-oe-dialog' ), 'the classic dialog is open: ' + script );
+        }
+    } finally {
+        window.ExpCustomTagCatalog = stub;
+    }
+} );
